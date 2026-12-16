@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>アレスコ タイムカード</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <!-- Font chữ: Kết hợp Inter (Quốc tế) và Noto Sans JP (Nhật) nét cực sắc -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    
+    <style>
+        /* ==========================================================================
+           MODERN LAYOUT + ORIGINAL BRAND COLORS
+           ========================================================================== */
+        :root {
+            /* Nền & Thẻ */
+            --bg-body: #F4F4F5;          
+            --bg-card: #FFFFFF;
+            --text-primary: #09090B;     
+            --text-secondary: #71717A;   
+            --border-color: #E4E4E7;
+            --alesco-blue: #005BAC;
+
+            /* Badge Tones (Giao diện thẻ tĩnh) */
+            --badge-bg-work: #E0F2FE; --badge-text-work: #0369A1; 
+            --badge-bg-away: #FFF2E8; --badge-text-away: #9A3412;
+            --badge-bg-out: #F4F4F5;  --badge-text-out: #3F3F46;
+
+            --radius-card: 16px;
+            --radius-btn: 12px;
+            --font-main: 'Inter', 'Noto Sans JP', sans-serif;
+        }
+
+        body { 
+            font-family: var(--font-main);
+            background-color: var(--bg-body); 
+            color: var(--text-primary);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; align-items: center; 
+            min-height: 100vh;
+        }
+
+        /* --- Thanh Navbar --- */
+        .app-header {
+            width: 100%;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-sizing: border-box;
+            margin-bottom: 32px;
+            position: sticky; top: 0; z-index: 100;
+        }
+        
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text-primary);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .brand-icon { 
+            font-size: 28px !important; 
+            color: var(--alesco-blue); 
+        }
+
+        .clock-container { text-align: right; }
+        .clock-time { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); letter-spacing: -1px; margin-left: 12px;}
+        .clock-date { font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); }
+
+        .container { width: 100%; max-width: 1280px; padding: 0 24px; box-sizing: border-box; }
+
+        /* --- Thẻ nhân viên --- */
+        .employee-list { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); 
+            gap: 20px; 
+            padding-bottom: 40px;
+        }
+        
+        .employee-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-card);
+            padding: 20px; 
+            border: 1px solid var(--border-color);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            display: flex; flex-direction: column; gap: 24px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .employee-card:hover { 
+            border-color: #D4D4D8;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-top {
+            display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+        }
+        .employee-name { 
+            font-size: 1.5rem; font-weight: 800; 
+            color: var(--text-primary); letter-spacing: -0.02em; transition: color 0.2s;
+        }
+        .card-top:hover .employee-name { color: var(--alesco-blue); }
+        
+        .status-badge {
+            font-size: 0.8rem; font-weight: 600;
+            padding: 4px 10px; border-radius: 8px;
+            display: flex; align-items: center; gap: 4px;
+        }
+        .status-badge::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; }
+
+        .badge-work { background-color: var(--badge-bg-work); color: var(--badge-text-work); }
+        .badge-work::before { background-color: var(--badge-text-work); }
+        .badge-away { background-color: var(--badge-bg-away); color: var(--badge-text-away); }
+        .badge-away::before { background-color: var(--badge-text-away); }
+        .badge-out { background-color: var(--badge-bg-out); color: var(--badge-text-out); }
+        .badge-out::before { background-color: var(--text-secondary); }
+
+        /* ===============================================
+           NÚT THAO TÁC - TRẢ LẠI 100% BẢNG MÀU GỐC TRONG ẢNH
+           =============================================== */
+        .card-actions { display: flex; gap: 10px; width: 100%; }
+        
+        .btn { 
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 14px 12px; font-weight: 700; font-size: 1.05rem; font-family: inherit;
+            border-radius: var(--radius-btn); border: 1px solid transparent; 
+            cursor: pointer; flex-grow: 1; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn .material-symbols-outlined { font-size: 20px; font-weight: 400;}
+        .btn:active:not(:disabled) { transform: scale(0.97); }
+
+        /* [Chuẩn ảnh] Xuất phát: Xanh Dương Đậm */
+        .btn-in { background-color: #005BAC; color: #FFFFFF; }
+        .btn-in:hover:not(:disabled) { filter: brightness(0.9); }
+        
+        /* [Chuẩn ảnh] Tan Làm: Đỏ Tối */
+        .btn-out { background-color: #BA1A1A; color: #FFFFFF; }
+        .btn-out:hover:not(:disabled) { filter: brightness(0.9); }
+        
+        /* [Chuẩn ảnh] Ra Ngoài: Cam Sữa chữ Đậm */
+        .btn-away { background-color: #FFDCC1; color: #2E1500; }
+        .btn-away:hover:not(:disabled) { filter: brightness(0.95); }
+        
+        /* Quay Lại: Xanh Lá chữ Đậm */
+        .btn-return { background-color: #C4F0D0; color: #00210A; }
+        .btn-return:hover:not(:disabled) { filter: brightness(0.95); }
+
+        /* [Chuẩn ảnh] Bị vô hiệu hoá: Xám Đục, chìm xuống nền thẻ */
+        .btn:disabled { 
+            background-color: #F0F0F0; color: #9E9E9E; 
+            border: 1px solid transparent; cursor: not-allowed; box-shadow: none;
+        }
+
+        /* --- Modal Clean Style --- */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(9, 9, 11, 0.4); backdrop-filter: blur(4px); }
+        .modal-content { 
+            background-color: var(--bg-card); margin: 6vh auto; padding: 32px; width: 90%; max-width: 800px; 
+            border-radius: 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1); border: 1px solid var(--border-color);
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn { from { transform: translateY(10px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;}
+        .modal-title { font-size: 1.4rem; font-weight: 800; margin: 0; color: var(--text-primary); letter-spacing: -0.02em;}
+        .modal-close { background: #F4F4F5; color: var(--text-secondary); cursor: pointer; padding: 6px; border-radius: 12px; transition: 0.15s; display: flex; }
+        .modal-close:hover { background-color: #E4E4E7; color: var(--text-primary); }
+
+        .modal-controls { display: flex; gap: 12px; margin-bottom: 24px; }
+        .modal-controls select { padding: 10px 16px; font-size: 1rem; font-weight: 600; border-radius: var(--radius-btn); border: 1px solid var(--border-color); background: #FFF; color: var(--text-primary); cursor: pointer;}
+        
+        .history-table-container { max-height: 400px; overflow-y: auto; border-radius: var(--radius-btn); border: 1px solid var(--border-color); }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        .history-table th { background-color: #FAFAFA; font-weight: 600; padding: 14px; color: var(--text-secondary); position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--border-color);}
+        .history-table td { padding: 14px; border-bottom: 1px solid var(--border-color); color: var(--text-primary);}
+        .history-table th:not(:first-child), .history-table td:not(:first-child) { text-align: center; }
+        .history-table tfoot td { font-weight: 700; background-color: #FAFAFA; border-top: 2px solid var(--border-color); }
+
+        /* Checklist sạch sẽ */
+        #checklist-modal .modal-content { max-width: 420px; }
+        #checklist-modal p { font-size: 1rem; color: var(--text-secondary); margin-top:0; margin-bottom: 24px; font-weight: 500;}
+        .checklist-items { list-style: none; padding: 0; margin: 0 0 32px 0; display: flex; flex-direction: column; gap: 12px; }
+        .checklist-items label { display: flex; align-items: center; font-size: 1.1rem; padding: 14px 16px; border-radius: 12px; background: #FAFAFA; border: 1px solid var(--border-color); cursor: pointer; transition: 0.15s; font-weight: 500;}
+        .checklist-items label:hover { background: #F4F4F5; }
+        .checklist-items label span { width: 22px; height: 22px; display: inline-block; border: 2px solid #D4D4D8; border-radius: 6px; margin-right: 14px; transition: all 0.15s ease; position: relative; background: #FFF;}
+        .checklist-items input[type="checkbox"]:checked + span { background-color: var(--alesco-blue); border-color: var(--alesco-blue); }
+        .checklist-items input[type="checkbox"]:checked + span::after { content: ''; position: absolute; left: 6px; top: 3px; width: 5px; height: 10px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+        .checklist-items input[type="checkbox"] { display: none; }
+        #checklist-confirm-btn { width: 100%; box-sizing: border-box; }
+
+        /* Toast Feedback [Chuẩn theo ảnh chụp (Nền lá / Chữ đen)] */
+        #feedback { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 50px; display: none; font-size: 1.05rem; font-weight: 700; z-index: 2000; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); animation: slideDown 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes slideDown { from { transform: translate(-50%, -20px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+        
+        .feedback-success { background-color: #C4F0D0; color: #00210A; border: 1px solid #86E6A2;}
+        .feedback-error { background-color: #FCE8E6; color: #BA1A1A; border: 1px solid #F4C4C0;}
+
+        /* Loader */
+        .loader-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.7); display: flex; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(2px); }
+        .loader { border: 3px solid #E4E4E7; border-top: 3px solid var(--alesco-blue); border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite; }
+        .hidden { display: none !important; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    
+    <!-- THANH NAVBAR GHI NHẬN TÊN VÀ LOGO CHUẨN ALESCO -->
+    <header class="app-header">
+        <div class="brand">
+            <span class="material-symbols-outlined brand-icon">domain</span>
+            株式会社アレスコ
+        </div>
+        <div class="clock-container" id="current-date"></div>
+    </header>
+
+    <div class="container">
+        <div id="feedback"></div>
+        <div id="employee-list" class="employee-list"></div>
+    </div>
+
+    <!-- MODAL LỊCH SỬ CÔNG VIỆC -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title" class="modal-title"></h2>
+                <span id="modal-close" class="modal-close"><span class="material-symbols-outlined">close</span></span>
+            </div>
+            <div class="modal-controls">
+                <select id="year-select"></select>
+                <select id="month-select"></select>
+            </div>
+            <div class="history-table-container">
+                <table class="history-table">
+                    <thead>
+                        <tr><th>日付</th><th>出勤時間</th><th>退勤時間</th><th>外出時間</th><th>勤務時間</th></tr>
+                    </thead>
+                    <tbody id="history-table-body"></tbody>
+                    <tfoot id="history-table-footer"></tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KIỂM TRA RA VỀ -->
+    <div id="checklist-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">退室時チェック</h2>
+            </div>
+            <p>最終退室者のため、確認をお願いします。</p>
+            <ul class="checklist-items">
+                <li><label><input type="checkbox" id="check-lock-keys"><span></span>鍵の施錠</label></li>
+                <li><label><input type="checkbox" id="check-lock-cabinet"><span></span>重要書類・保管庫の施錠</label></li>
+                <li><label><input type="checkbox" id="check-power-off"><span></span>エアコン・消灯</label></li>
+            </ul>
+            <button id="checklist-confirm-btn" class="btn btn-in">
+                退勤を確定する
+            </button>
+        </div>
+    </div>
+
+    <div id="loader-container" class="loader-container hidden"><div class="loader"></div></div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // [Toàn bộ Logic xử lý Javascript, Fetch, GAS giữ nguyên]
+        const employeeListEl = document.getElementById('employee-list');
+        const loaderEl = document.getElementById('loader-container');
+        const feedbackEl = document.getElementById('feedback');
+        let feedbackTimeout;
+
+        const historyModalEl = document.getElementById('history-modal');
+        const modalTitleEl = document.getElementById('modal-title');
+        const modalCloseBtn = document.getElementById('modal-close');
+        const yearSelectEl = document.getElementById('year-select');
+        const monthSelectEl = document.getElementById('month-select');
+        const historyTableBodyEl = document.getElementById('history-table-body');
+        const historyTableFooterEl = document.getElementById('history-table-footer');
+
+        const checklistModalEl = document.getElementById('checklist-modal');
+        const checkLockKeys = document.getElementById('check-lock-keys');
+        const checkLockCabinet = document.getElementById('check-lock-cabinet');
+        const checkPowerOff = document.getElementById('check-power-off');
+        const checklistConfirmBtn = document.getElementById('checklist-confirm-btn');
+
+        function hyojiHiduke() {
+            const days =['日', '月', '火', '水', '木', '金', '土'];
+            const now = new Date();
+            const dateString = `${now.getMonth() + 1}月 ${now.getDate()}日 (${days[now.getDay()]})`;
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const timeString = `${hours}:${minutes}:${seconds}`;
+
+            document.getElementById('current-date').innerHTML = 
+                `<span class="clock-date">${dateString}</span> 
+                 <span class="clock-time">${timeString}</span>`;
+        }
+
+        function hyojiLoader(show) { loaderEl.classList.toggle('hidden', !show); }
+        function hyojiFeedback(message, type) {
+            clearTimeout(feedbackTimeout);
+            feedbackEl.textContent = message;
+            feedbackEl.className = `feedback-${type}`;
+            feedbackEl.style.display = 'block';
+            feedbackTimeout = setTimeout(() => { feedbackEl.style.display = 'none'; }, 3000);
+        }
+        
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxcQu6xo5_LSLpPzxw4zwrNWCGgiyhjIL4EMjRTefzNaWX7RXu7JuJwHTrJN7wBZJpVDQ/exec";
+
+        async function runGAS(functionName, ...args) {
+            const res = await fetch(GAS_API_URL + "?t=" + Date.now(), {
+                method: 'POST',
+                cache: 'no-store',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: functionName, params: args }),
+                redirect: 'follow'
+            });
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            return data.result;
+        }
+
+        function hyojiShainList(employees) {
+            if (!employees || employees.length === 0) {
+                employeeListEl.innerHTML = '<p style="text-align:center; width: 100%; font-weight: 500;">社員リストが見つかりません。</p>'; return;
+            }
+            employeeListEl.innerHTML = employees.map(emp => {
+                let mainBtnText, mainBtnClass, mainBtnAction, checkoutBtnDisabled;
+                let badgeClass, badgeText, iconClass;
+
+                switch (emp.status) {
+                    case 'at_work':
+                        mainBtnText = '外出'; mainBtnClass = 'btn-away'; mainBtnAction = 'gaishutsu'; checkoutBtnDisabled = false; iconClass='directions_run';
+                        badgeClass = 'badge-work'; badgeText = '出勤中';
+                        break;
+                    case 'away':
+                        mainBtnText = '再入'; mainBtnClass = 'btn-return'; mainBtnAction = 'sainyu'; checkoutBtnDisabled = true; iconClass='keyboard_return';
+                        badgeClass = 'badge-away'; badgeText = '外出中';
+                        break;
+                    default:
+                        mainBtnText = '出勤'; mainBtnClass = 'btn-in'; mainBtnAction = 'shukkin'; checkoutBtnDisabled = true; iconClass='login';
+                        badgeClass = 'badge-out'; badgeText = '未出勤 / 退勤済';
+                        break;
+                }
+                
+                return `
+                <div class="card employee-card" data-employee-id="${emp.id}" data-employee-name="${emp.name}">
+                    <div class="card-top">
+                        <div class="employee-name">${emp.name}</div>
+                        <div class="status-badge ${badgeClass}" data-role="badge">${badgeText}</div>
+                    </div>
+                    
+                    <div class="card-actions button-group">
+                        <button class="btn ${mainBtnClass}" data-action="${mainBtnAction}">
+                             <span class="material-symbols-outlined">${iconClass}</span> ${mainBtnText}
+                        </button>
+                        <button class="btn btn-out" data-action="taikin" ${checkoutBtnDisabled ? 'disabled' : ''}>
+                             <span class="material-symbols-outlined">logout</span> 退勤
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function koshinShainCardUI(card, successfulAction) {
+            const mainBtn = card.querySelector('button:first-child');
+            const taikinBtn = card.querySelector('.btn-out');
+            const badge = card.querySelector('[data-role="badge"]');
+
+            switch (successfulAction) {
+                case 'shukkin':
+                    mainBtn.innerHTML = '<span class="material-symbols-outlined">directions_run</span> 外出'; 
+                    mainBtn.className = 'btn btn-away'; mainBtn.dataset.action = 'gaishutsu';
+                    badge.className = 'status-badge badge-work'; badge.textContent = '出勤中';
+                    taikinBtn.disabled = false;
+                    break;
+                case 'gaishutsu':
+                    mainBtn.innerHTML = '<span class="material-symbols-outlined">keyboard_return</span> 再入'; 
+                    mainBtn.className = 'btn btn-return'; mainBtn.dataset.action = 'sainyu';
+                    badge.className = 'status-badge badge-away'; badge.textContent = '外出中';
+                    taikinBtn.disabled = true;
+                    break;
+                case 'sainyu':
+                    mainBtn.innerHTML = '<span class="material-symbols-outlined">directions_run</span> 外出'; 
+                    mainBtn.className = 'btn btn-away'; mainBtn.dataset.action = 'gaishutsu';
+                    badge.className = 'status-badge badge-work'; badge.textContent = '出勤中';
+                    taikinBtn.disabled = false;
+                    break;
+                case 'taikin':
+                    mainBtn.innerHTML = '<span class="material-symbols-outlined">login</span> 出勤'; 
+                    mainBtn.className = 'btn btn-in'; mainBtn.dataset.action = 'shukkin';
+                    badge.className = 'status-badge badge-out'; badge.textContent = '退勤済'; 
+                    taikinBtn.disabled = true;
+                    break;
+            }
+            
+            card.querySelectorAll('.btn').forEach(btn => {
+                if (btn.dataset.action === 'taikin') { btn.disabled = taikinBtn.disabled; } 
+                else { btn.disabled = false; }
+            });
+        }
+        
+        async function yomikomiShainData() {
+            // 1. Không dùng cache để hiển thị ngay nữa, bật luôn Loader
+            hyojiLoader(true);
+
+            try {
+                // 2. Gọi dữ liệu Real-time (mới nhất) từ Google Sheet
+                const freshEmployees = await runGAS('getZeninJotai');
+                
+                // 3. Có dữ liệu chuẩn rồi mới hiển thị ra màn hình
+                hyojiShainList(freshEmployees);
+                
+                // 4. Lưu lại vào localStorage ĐỂ DỰ PHÒNG CÚP MẠNG
+                localStorage.setItem('alesco_employee_data', JSON.stringify(freshEmployees));
+            } catch (error) {
+                // 5. CHỈ KHI LỖI MẠNG (Không gọi được Server), mới lôi Cache cũ ra hiển thị tạm
+                const cacheRaw = localStorage.getItem('alesco_employee_data');
+                if (cacheRaw) {
+                    hyojiShainList(JSON.parse(cacheRaw));
+                    hyojiFeedback(`ネットワークエラー。オフラインデータを表示中`, 'error');
+                } else {
+                    employeeListEl.innerHTML = '<p style="text-align:center; width: 100%; font-weight: 500;">サーバーに接続できません。</p>';
+                }
+            } finally {
+                if (document.getElementById('checklist-modal').style.display !== 'block') {
+                    hyojiLoader(false);
+                }
+            }
+        }
+
+        async function jisshiAction(card, button) {
+            if (card.dataset.processing === "true") return; 
+            card.dataset.processing = "true";
+            card.style.pointerEvents = 'none';
+
+            const employeeId = card.dataset.employeeId;
+            const employeeName = card.dataset.employeeName;
+            const action = button.dataset.action;
+            
+            card.querySelectorAll('.btn').forEach(btn => btn.disabled = true);
+            const originalHtml = button.innerHTML; 
+            button.innerHTML = '<span class="material-symbols-outlined" style="animation: spin 1s linear infinite; font-size:20px;">sync</span>';
+
+            // [FIXED] GỌI SERVER ĐỂ KIỂM TRA NGƯỜI VỀ CUỐI, KHÔNG ĐẾM BẰNG GIAO DIỆN NỮA
+            if (action === 'taikin') {
+                try {
+                    const req = await runGAS('shoriTaikinRequest', employeeId);
+                    if (!req.success) {
+                        hyojiFeedback(req.message, 'error');
+                        button.innerHTML = originalHtml;
+                        delete card.dataset.processing;
+                        card.style.pointerEvents = 'auto';
+                        return;
+                    }
+                    if (req.isLastPerson) {
+                        openChecklistModal(employeeId, employeeName, card);
+                        delete card.dataset.processing;
+                        card.style.pointerEvents = 'auto';
+                        button.innerHTML = originalHtml; 
+                        return; 
+                    }
+                } catch (e) {
+                    hyojiFeedback(`通信エラー: 再試行してください`, 'error');
+                    button.innerHTML = originalHtml;
+                    delete card.dataset.processing;
+                    card.style.pointerEvents = 'auto';
+                    return;
+                }
+            }
+
+            let gasPromise;
+            switch(action) {
+                case 'shukkin': gasPromise = runGAS('kirokuShukkin', employeeId, employeeName); break;
+                case 'taikin': gasPromise = runGAS('saishuTaikinShori', employeeId); break; 
+                case 'gaishutsu': gasPromise = runGAS('kirokuGaishutsu', employeeId); break;
+                case 'sainyu': gasPromise = runGAS('kirokuSainyu', employeeId); break;
+            }
+
+            gasPromise.then(result => {
+                if (!result.success) {
+                    hyojiFeedback(`エラー: ${result.message}`, 'error');
+                    yomikomiShainData();
+                } else {
+                    let newStatus = "";
+                    switch(action) {
+                        case 'shukkin': newStatus = 'at_work'; break;
+                        case 'taikin':  newStatus = 'checked_out'; break;
+                        case 'gaishutsu': newStatus = 'away'; break;
+                        case 'sainyu': newStatus = 'at_work'; break;
+                    }
+                    
+                    koshinShainCardUI(card, action);
+                    hyojiFeedback(`${employeeName}さん - 記録完了`, 'success');
+
+                    const cachedData = localStorage.getItem('alesco_employee_data');
+                    if (cachedData) {
+                        try {
+                            const employees = JSON.parse(cachedData);
+                            const target = employees.find(e => e.id == employeeId);
+                            if (target) { target.status = newStatus; }
+                            localStorage.setItem('alesco_employee_data', JSON.stringify(employees));
+                        } catch(e) {}
+                    }
+                }
+            }).catch(error => {
+                hyojiFeedback(`通信エラー: 再試行してください`, 'error');
+                button.innerHTML = originalHtml; 
+                yomikomiShainData(); 
+            }).finally(() => {
+                delete card.dataset.processing;
+                card.style.pointerEvents = 'auto';
+                if(button.innerHTML.includes('sync')) button.innerHTML = originalHtml; 
+            });
+        }
+
+        function keisanGokeiKyukeiJikanFun(breaks) { let totalMinutes = 0, lastAwayTime = null; if (!breaks) return 0; for (const event of breaks) { if (event.type === '外出') { lastAwayTime = new Date(`1970/01/01 ${event.time}`); } else if (event.type === '再入' && lastAwayTime) { const returnTime = new Date(`1970/01/01 ${event.time}`); if (!isNaN(lastAwayTime) && !isNaN(returnTime) && returnTime > lastAwayTime) { totalMinutes += (returnTime.getTime() - lastAwayTime.getTime()) / 60000; } lastAwayTime = null; } } return totalMinutes; }
+        function keisanKinmuJikanFun(checkIn, checkOut) { if (!checkIn || !checkOut) return 0; const start = new Date(`1970/01/01 ${checkIn}`), end = new Date(`1970/01/01 ${checkOut}`); if (isNaN(start) || isNaN(end) || end < start) return 0; return (end.getTime() - start.getTime()) / 60000; }
+        function funOShijiFunssoHenkan(totalMinutes) { if (isNaN(totalMinutes) || totalMinutes < 0) return "00:00"; const h = Math.floor(totalMinutes / 60), m = Math.round(totalMinutes % 60); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
+        
+        async function fetchAndRenderHistory(employeeId, year, month) {
+            historyTableBodyEl.innerHTML = `<tr><td colspan="5" style="padding:32px; text-align:center;">読み込み中...</td></tr>`;
+            historyTableFooterEl.innerHTML = '';
+            try {
+                const history = await runGAS('getKinmuRireki', employeeId, year, month);
+                if (history.length === 0) { historyTableBodyEl.innerHTML = `<tr><td colspan="5" style="padding:32px; text-align:center; color:#71717A;">履歴データがありません。</td></tr>`; return; }
+                let grandTotalWorkMinutes = 0;
+                historyTableBodyEl.innerHTML = history.map(rec => {
+                    const grossDuration = keisanKinmuJikanFun(rec.checkIn, rec.checkOut);
+                    const totalBreakMinutes = keisanGokeiKyukeiJikanFun(rec.breaks);
+                    const netWorkMinutes = Math.max(0, grossDuration - totalBreakMinutes);
+                    grandTotalWorkMinutes += netWorkMinutes;
+                    const breakDetails = rec.breaks.map(b => `${b.type}: ${b.time}`).join('\n');
+                    return `<tr><td>${rec.date}</td><td>${rec.checkIn}</td><td>${rec.checkOut}</td><td title="${breakDetails}">${funOShijiFunssoHenkan(totalBreakMinutes)}</td><td>${funOShijiFunssoHenkan(netWorkMinutes)}</td></tr>`;
+                }).join('');
+                historyTableFooterEl.innerHTML = `<tr><td colspan="4" style="text-align: right;">合計勤務時間</td><td style="color:#09090B; font-size:1.05rem;">${funOShijiFunssoHenkan(grandTotalWorkMinutes)}</td></tr>`;
+            } catch (error) { historyTableBodyEl.innerHTML = `<tr><td colspan="5" style="padding:32px; text-align:center; color: #E11D48;">${error.message}</td></tr>`; }
+        }
+
+        function populateDateSelectors() {
+            const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1;
+            yearSelectEl.innerHTML = ''; for (let i = 0; i < 5; i++) yearSelectEl.innerHTML += `<option value="${y - i}">${y - i}年</option>`;
+            monthSelectEl.innerHTML = ''; for (let i = 1; i <= 12; i++) monthSelectEl.innerHTML += `<option value="${i}">${i}月</option>`;
+            yearSelectEl.value = y; monthSelectEl.value = m;
+        }
+
+        function openHistoryModal(employeeId, employeeName) {
+            modalTitleEl.innerHTML = `${employeeName}さんの履歴`;
+            historyModalEl.dataset.currentEmployeeId = employeeId;
+            populateDateSelectors();
+            fetchAndRenderHistory(employeeId, yearSelectEl.value, monthSelectEl.value);
+            historyModalEl.style.display = "block";
+        }
+        function closeHistoryModal() { historyModalEl.style.display = "none"; }
+
+        function openChecklistModal(employeeId, employeeName, card) {
+            checklistModalEl.dataset.employeeId = employeeId;
+            checklistModalEl.dataset.employeeName = employeeName;
+            checklistModalEl.cardReference = card; 
+            [checkLockKeys, checkLockCabinet, checkPowerOff].forEach(c => c.checked = false);
+            checklistModalEl.style.display = 'block';
+            hyojiLoader(false);
+        }
+        function closeChecklistModal() { checklistModalEl.style.display = 'none'; }
+        
+        employeeListEl.addEventListener('click', (e) => {
+            const card = e.target.closest('.employee-card'); 
+            if (!card) return;
+            if (e.target.closest('.card-top')) { openHistoryModal(card.dataset.employeeId, card.dataset.employeeName); return; }
+            if (card.dataset.processing === "true") return; 
+            const button = e.target.closest('.btn'); 
+            if (button && !button.disabled) { jisshiAction(card, button); }
+        });
+
+        modalCloseBtn.onclick = closeHistoryModal;
+        window.onclick = (event) => { if (event.target == historyModalEl) closeHistoryModal(); if(event.target == checklistModalEl) closeChecklistModal(); };
+        yearSelectEl.addEventListener('change', () => fetchAndRenderHistory(historyModalEl.dataset.currentEmployeeId, yearSelectEl.value, monthSelectEl.value));
+        monthSelectEl.addEventListener('change', () => fetchAndRenderHistory(historyModalEl.dataset.currentEmployeeId, yearSelectEl.value, monthSelectEl.value));
+
+        checklistConfirmBtn.addEventListener('click', () => {
+            if (!checkLockKeys.checked || !checkLockCabinet.checked || !checkPowerOff.checked) {
+                alert('すべての項目をチェックしてください。'); return;
+            }
+            const employeeId = checklistModalEl.dataset.employeeId;
+            const employeeName = checklistModalEl.dataset.employeeName;
+            const checklistData = { lockKeys: checkLockKeys.checked, lockCabinet: checkLockCabinet.checked, powerOff: checkPowerOff.checked };
+            
+            closeChecklistModal(); 
+            if (checklistModalEl.cardReference) koshinShainCardUI(checklistModalEl.cardReference, 'taikin'); 
+            hyojiFeedback(`退勤完了`, 'success');
+
+            runGAS('saishuTaishitsushaShori', employeeId, employeeName, checklistData).then(result => {
+                if (!result.success) { hyojiFeedback(`エラー: ${result.message}`, 'error'); yomikomiShainData(); }
+            }).catch(() => { hyojiFeedback(`通信エラー`, 'error'); yomikomiShainData(); });
+        });
+
+        hyojiHiduke(); setInterval(hyojiHiduke, 1000);
+        yomikomiShainData();
+        setInterval(() => {
+            if (document.getElementById('checklist-modal').style.display !== 'block') {
+                runGAS('getZeninJotai').then(freshEmployees => {
+                    localStorage.setItem('alesco_employee_data', JSON.stringify(freshEmployees));
+                    localStorage.setItem('alesco_cache_time', new Date().getTime().toString());
+                    hyojiShainList(freshEmployees);
+                }).catch(() => {});
+            }
+        }, 60000);
+    });
+    </script>
+</body>
+</html>
